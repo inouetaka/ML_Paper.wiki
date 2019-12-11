@@ -49,8 +49,15 @@ STAR-Netは、空間注目メカニズムと残差畳み込みブロックを組
 `Figure 2:シーンテキスト認識用のSTAR-Netの概要。(a)空間的注意メカニズム (b)残差特徴抽出器 幅の異なる残差畳み込み層は、特徴チャネルの異なるサイズを表します。(c)コネクショニストの時間的分類。` 
 
 ## 2.1 空間変換器
-空間変換器は緩やかに境界付けられ歪んだテキスト領域をより厳密に境界付けられ修正されたテキスト領域に変換することにより空間注目メカニズムを導入します。 これにより、後続の特徴抽出機能は、空間的な歪みを許容するのではなく、識別テキストの特徴の抽出に完全に集中できます。　　　
+空間変換器は緩やかに境界付けられ歪んだテキスト領域をより厳密に境界付けられ修正されたテキスト領域に変換することにより空間注目メカニズムを導入します。 これにより、後続の特徴抽出機能は、空間的な歪みを許容するのではなく、識別テキストの特徴の抽出に完全に集中できます。   
 空間変換器は、局在化ネットワーク、サンプラー、および補間器の3つの部分で構成されています(図3(a)を参照)。 局在化ネットワークを使用して、元のテキスト画像が示す歪みを判断し対応する変換パラメーターを出力します。 これらのパラメーターに基づいて、サンプラーは入力画像上のサンプリングポイントを特定します。これは、対象となるテキスト領域を明示的に定義します。 最後に、補間器は、各サンプリングポイントに最も近い4つのピクセルの強度値を補間することにより、出力イメージを生成します。 説明を簡単にするために、アフィン変換を備えた空間変換器を使用してアイデアを説明します。
 
-局在化ネットワークは、入力として幅Wと高さHを持つ元のグレーイメージ![formula1](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_1_sub.png) を取り、アフィン変換のパラメーターを直接出力します。
-![formula1](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_1.png) 
+`Localisation Network`: 局在化ネットワークは、入力として幅Wと高さHを持つ元のグレーイメージ![formula1](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_1_sub.png) を取り、アフィン変換のパラメーターを直接出力します。
+![formula1](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_1.png)   
+この作業では、局在化ネットワークθ(･)は、すべての変換パラメーターを予測する最終回帰層を含む畳み込みニューラルネットワークの形式を取ります。 変換パラメーターに対する直接の管理はありません。 ネットワークは、認識目的関数から逆伝播された勾配に従って、さまざまな入力に適したパラメーターを学習するようにトレーニングされます（式7）。
+
+`Sampler`: サンプラーは、出力画像![formula2_sub1](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_2_sub1.png)(つまり、補正された画像)のすべてのピクセルについて、入力画像上のサンプリングポイントを見つけることを目的としています。 次に、出力画像上のピクセル![formula2_sub3](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_2_sub3.png)の入力画像上のサンプリングポイント![formula2_sub2](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_2_sub2.png)は、式(2)のパラメーターθ(I)を使用して計算できます。 1次のように、
+![formula2](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_2.png)
+
+補間器は、サンプリングポイント![formula2_sub2](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_2_sub2.png)に最も近い入力画像の4つのピクセルの強度値から、出力画像のピクセル![formula2_sub2](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_2_sub3.png)の強度値を生成します。 この作業では、バイリニア補間を使用して、最も近い4つのピクセルの強度値から強度値を計算します。
+すべての方程式は微分可能であることに注意してください。 これにより、勾配降下アルゴリズムを使用して空間変換器を簡単に最適化できます。

@@ -3,4 +3,5 @@
 ***
 [Deep-text-recongnition](https://github.com/inouetaka/ML_Paper/wiki/deep-text-recognition)   
 [CRAFT](https://github.com/inouetaka/ML_Paper/wiki/CRAFT)   
-[STAR-Net](https://github.com/inouetaka/ML_Paper/wiki/STAR-Net)
+[STAR-Net](https://github.com/inouetaka/ML_Paper/wiki/STAR-Net)   
+[EfficientNet](https://github.com/inouetaka/ML_Paper/wiki/EfficientNet)

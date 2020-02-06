@@ -62,29 +62,55 @@ STAR-Netは、空間注目メカニズムと残差畳み込みブロックを組
 補間器は、サンプリングポイント![formula2_sub2](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_2_sub2.png)に最も近い入力画像の4つのピクセルの強度値から、出力画像のピクセル![formula2_sub2](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_2_sub3.png)の強度値を生成します。 この作業では、バイリニア補間を使用して、最も近い4つのピクセルの強度値から強度値を計算します。
 すべての方程式は微分可能であることに注意してください。 これにより、勾配降下アルゴリズムを使用して空間変換器を簡単に最適化できます。
 
-## 2.2 残基特徴抽出器
+## 2.2 残差特徴抽出器
 畳み込み層の可能性を十分に活用し、強力な特徴エンコーダーを構築するために、画像ベースの特徴を抽出するために残差畳み込みブロックを使用し、順次特徴間の長距離依存性のエンコードにLong Short-Term Memory（LSTM）[16]を使用します。   
 畳み込みニューラルネットワークから出力される特徴マップは空間領域にあり、Cs×Hs×Wsの次元を持ち、Cs、Hs、Wsはそれぞれ特徴マップのチャネル、高さ、幅を示します。
-この3次元特徴マップを、幅に沿ってそれぞれがCs×Hsの次元を持つWs 2Dスライスにカットし、各スライスをベクトルstに再マッピングすることにより、順次特徴に変換します。(t = [1,2,...,Ws])
+この3次元特徴マップを、幅に沿ってそれぞれがCs×Hsの次元を持つWs 2Dスライスにカットし、各スライスをベクトル<img src="https://latex.codecogs.com/gif.latex?s^{\rightarrow&space;}_{t}"/>
+に再マッピングすることにより、順次特徴に変換します。
+<img src="https://latex.codecogs.com/gif.latex?t&space;=&space;[1,&space;2,...,W_{s}]"/>
 ![figure3](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/figure_3.png)   
 `Figure 3:空間変換器の構造、プレーンと残差畳み込みブロック。(a)空間変換器 (b)左側は単純な畳み込みブロックです。 右側は残差畳み込みブロックです。`
 
 **残差畳み込みブロック**
 エンコーダで使用される残差ブロックには、2つの畳み込み層、2つのReLU [28]アクティベーション、および2番目の畳み込み層の入力と出力間のショートカット接続が含まれます（図3（b）を参照）。
-xがブロックへの入力を示し、H（x）は近似したい複雑な関数です。
-単純な畳み込みブロックは、畳み込み層の適切なパラメーター（Wpb）を見つけて、H（x）を直接近似すること、つまり、   
+xがブロックへの入力を示し、H(x)は近似したい複雑な関数です。
+単純な畳み込みブロックは、畳み込み層の適切なパラメーター(Wpb)を見つけて、H(x)を直接近似すること、つまり、   
 ![formula3](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_3.png)   
 
-一方、特別なショートカット接続を使用した残差畳み込みブロックは、畳み込み層の適切なパラメーター（Wrb）を見つけて、残差関数H（x）-xを近似することを目標としています。
+一方、特別なショートカット接続を使用した残差畳み込みブロックは、畳み込み層の適切なパラメーター（Wrb）を見つけて、残差関数H(x)-xを近似することを目標としています。
 ![formula4](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_4.png)
 
 両方のブロックはH(x)を近似できる必要がありますが、最適化の容易さは異なります。 より単純な畳み込みブロックを追加することによる劣化の問題1を回避するために、STAR-Netは、残差畳み込みブロックを基本コンポーネントとして使用して、18層の畳み込みを備えた非常に深い特徴抽出器を構築します。
 
 **LSTM**
-Long Short-Term Memory（LSTM）は、順次特徴入力の長期的な依存関係を学習できる一種の反復レイヤーです。 LSTMの基本コンポーネントはメモリブロックです。 各メモリブロックは、それぞれメモリセルc、入力ゲートi、忘却ゲートf、出力ゲートoで構成され、W項が重みを表すように定式化できます(たとえば、Wiは入力ゲートの重み)。　bはバイアス(例:biは入力ゲートのバイアス)、hは隠れ状態、σはロジスティックシグモイド関数です。 この作業では、メモリブロックを順方向と逆方向の両方から使用して、ht(t = 1,2,...,Ws）を計算する1つのBidirectional-LSTMレイヤー[11]を使用します(Figure 2のBLSTM部分を参照)。
+Long Short-Term Memory（LSTM）は、順次特徴入力の長期的な依存関係を学習できる一種の反復レイヤーです。 LSTMの基本コンポーネントはメモリブロックです。 各メモリブロックは、それぞれメモリセルc、入力ゲートi、忘却ゲートf、出力ゲートoで構成され、W項が重みを表すように定式化できます(たとえば、Wiは入力ゲートの重み)。<img src="https://latex.codecogs.com/gif.latex?b^{\rightarrow}" />はバイアス(例:biは入力ゲートのバイアス)、hは隠れ状態、σはロジスティックシグモイド関数です。 この作業では、メモリブロックを順方向と逆方向の両方から使用して、<img src="https://latex.codecogs.com/gif.latex?h^{\rightarrow}_{t}(t=1,2,...,W_{s})" />を計算する1つのBidirectional-LSTMレイヤー[11]を使用します(Figure 2のBLSTM部分を参照)。
 ![formula5](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_5.png)
 
 ## 2.3 コネクショニストの時間的分類
 CTCの特徴的な特性の1つは、デコードのために学習するパラメーターがないことです。 これは、デコーダーをシンプルに保つことにより、識別可能な順次特徴を抽出する際の重要性を強調するという目標に対応しています。
-Lがタスクの36クラス（26文字と10桁）の大文字と小文字を区別しない文字のセットを示し、L '=L∪{blank}であるとします。 エンコーダーの最後のステップで、softmaxレイヤーを採用して、シーケンシャルフィーチャstで条件付けられた確率マップy = {y1、...、yWs}を出力します。 各ytはL 'の確率分布であり、ymtは時刻tでラベルmを観測する確率を表します。
+Lがタスクの36クラス（26文字と10桁）の大文字と小文字を区別しない文字のセットを示し、
+<img src="https://latex.codecogs.com/gif.latex?L'&space;=&space;L\cup&space;\{blank\}" />
+であるとします。 エンコーダーの最後のステップで、softmaxレイヤーを採用して、順次特徴
+<img src="https://latex.codecogs.com/gif.latex?s^{\rightarrow}_{t}" />
+で条件付けられた確率マップ
+<img src="https://latex.codecogs.com/gif.latex?y&space;=&space;\{y^{\rightarrow&space;1},...,y^{\rightarrow&space;{W_{s}}}\}" />
+を出力します。 各<img src="https://latex.codecogs.com/gif.latex?y^{\rightarrow&space;t}" />はL'の確率分布であり、
+<img src="https://latex.codecogs.com/gif.latex?y^{\rightarrow&space;t}_{m}" />
+は時刻tでラベルmを観測する確率を表します。
+長さWsの特定のシーケンスπの確率は、<img src="https://latex.codecogs.com/gif.latex?p(\pi)&space;=&space;\prod^{W_{s}}_{t=1}y^{\rightarrow&space;t}_{\pi_{t}}" />として定義されます。 [13]のように、
+map-to-oneマップBを定義します。これは、繰り返されるラベルを削除してから、すべての空白を削除します
+出力シーケンスから（例：B（− − a − bb − d − c）= abdc）。 長さT（T≤Ws）のラベルlに対して、その確率は次のように定式化できます。
 ![formula6](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_6.png)
+
+ここで、<img src="https://latex.codecogs.com/gif.latex?\beta^{-1}(l)" />は、Bによってlにマッピングされる長さWsのシーケンスのセットを示します。CTCの目的関数<img src="https://latex.codecogs.com/gif.latex?O_{ctc}" />は、式1の負の対数尤度の合計として定義されます。
+
+![formula7](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_7.png)
+特定のラベル付けに対応するシーケンスの数が指数関数的に増加するため
+Wsでは、Forward-Backwardアルゴリズム（[12]を参照）という名前の動的プログラミングが使用されます
+最終的なCTCレイヤーをトレーニングするときに、<img src="https://latex.codecogs.com/gif.latex?O_{ctc}" />とその偏導関数<img src="https://latex.codecogs.com/gif.latex?\partial&space;O_{ctc}/\partial_{y^{\rightarrow&space;t}_{\pi_{t}}}" />を効率的に計算します。
+ラベルのシーケンスを予測する段階では、最も高いラベルを選択するだけです。
+各タイムステップで確率を計算してから、Bを出力パス全体に適用します。
+
+## 3 実験
+このセクションでは、次の5つの公開ベンチマークでシーンテキスト認識に関するSTAR-Netのパフォーマンスを評価します。
+- **ICDAR-2003**

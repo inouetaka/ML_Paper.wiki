@@ -61,3 +61,25 @@ STAR-Netは、空間注目メカニズムと残差畳み込みブロックを組
 
 補間器は、サンプリングポイント![formula2_sub2](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_2_sub2.png)に最も近い入力画像の4つのピクセルの強度値から、出力画像のピクセル![formula2_sub2](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_2_sub3.png)の強度値を生成します。 この作業では、バイリニア補間を使用して、最も近い4つのピクセルの強度値から強度値を計算します。
 すべての方程式は微分可能であることに注意してください。 これにより、勾配降下アルゴリズムを使用して空間変換器を簡単に最適化できます。
+
+## 2.2 残基特徴抽出器
+畳み込み層の可能性を十分に活用し、強力な特徴エンコーダーを構築するために、画像ベースの特徴を抽出するために残差畳み込みブロックを使用し、順次特徴間の長距離依存性のエンコードにLong Short-Term Memory（LSTM）[16]を使用します。   
+畳み込みニューラルネットワークから出力される特徴マップは空間領域にあり、Cs×Hs×Wsの次元を持ち、Cs、Hs、Wsはそれぞれ特徴マップのチャネル、高さ、幅を示します。
+この3次元特徴マップを、幅に沿ってそれぞれがCs×Hsの次元を持つWs 2Dスライスにカットし、各スライスをベクトルstに再マッピングすることにより、順次特徴に変換します。(t = [1,2,...,Ws])
+![figure3](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/figure_3.png)   
+`Figure 3:空間変換器の構造、プレーンと残差畳み込みブロック。(a)空間変換器 (b)左側は単純な畳み込みブロックです。 右側は残差畳み込みブロックです。`
+
+**残差畳み込みブロック**
+エンコーダで使用される残差ブロックには、2つの畳み込み層、2つのReLU [28]アクティベーション、および2番目の畳み込み層の入力と出力間のショートカット接続が含まれます（図3（b）を参照）。
+xがブロックへの入力を示し、H（x）は近似したい複雑な関数です。
+単純な畳み込みブロックは、畳み込み層の適切なパラメーター（Wpb）を見つけて、H（x）を直接近似すること、つまり、   
+![formula3](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_3.png)   
+
+一方、特別なショートカット接続を使用した残差畳み込みブロックは、畳み込み層の適切なパラメーター（Wrb）を見つけて、残差関数H（x）-xを近似することを目標としています。
+![formula4](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_4.png)
+
+両方のブロックはH(x)を近似できる必要がありますが、最適化の容易さは異なります。 より単純な畳み込みブロックを追加することによる劣化の問題1を回避するために、STAR-Netは、残差畳み込みブロックを基本コンポーネントとして使用して、18層の畳み込みを備えた非常に深い特徴抽出器を構築します。
+
+**LSTM**
+Long Short-Term Memory（LSTM）は、順次特徴入力の長期的な依存関係を学習できる一種の反復レイヤーです。 LSTMの基本コンポーネントはメモリブロックです。 各メモリブロックは、それぞれメモリセルc、入力ゲートi、忘却ゲートf、出力ゲートoで構成され、W項が重みを表すように定式化できます(たとえば、Wiは入力ゲートの重み)。　bはバイアス(例:biは入力ゲートのバイアス)、hは隠れ状態、σはロジスティックシグモイド関数です。 この作業では、メモリブロックを順方向と逆方向の両方から使用して、ht(t = 1,2,...,Ws）を計算する1つのBidirectional-LSTMレイヤー[11]を使用します(Figure 2のBLSTM部分を参照)。
+![formula5](https://github.com/inouetaka/ML_Paper/blob/master/Paper_images/STAR-Net/formula_5.png)

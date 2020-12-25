@@ -1,4 +1,5 @@
 # SIMPLE ONLINE AND REALTIME TRACKING WITH A DEEP ASSOCIATION METRIC
+https://arxiv.org/pdf/1703.07402.pdf
 
 ## 要約
 Simple Online and Realtime Tracking (SORT)は、シンプルで効果的なアルゴリズムに焦点を当てた複数物体追跡の実用的なアプローチである。   

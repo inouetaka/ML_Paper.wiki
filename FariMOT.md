@@ -166,3 +166,76 @@ Milan et al. [31]は複数物体追跡を連続的なエネルギーの最小化
 さらにすべてのアップサンプリングモジュールの畳み込み層を変形可能な畳み込み層に置き換え物体のスケールやポーズに応じて受容野を動的に調整できるようにした。   
 これらの変更はアライメントの問題を緩和するのにも役立つ。このようにして得られたモデルをDLA-34と呼ぶ。   
 入力画像のサイズを<img src="https://latex.codecogs.com/gif.latex?H_{image}&space;\ast&space;W_{image}"/>とすると，出力特徴量マップは<img src="https://latex.codecogs.com/gif.latex?C&space;*&space;H&space;*&space;W"/>の形状となり，<img src="https://latex.codecogs.com/gif.latex?H&space;=&space;H_{image}/4"/>,  <img src="https://latex.codecogs.com/gif.latex?W&space;=&space;W_{image}/4"/>となる。
+
+### 3.2 検出ブランチ
+我々の検出ブランチはCenterNet[10]の上に構築されているが、[16],[18],[47],[48]のような他のアンカーフリーの手法を使用することもできる。   
+この作業を自己完結型にするためのアプローチを簡単に説明する。   
+具体的には，DLA-34に3つの並列ヘッドを追加し，それぞれヒートマップ，物体中心オフセット，バウンディングボックスサイズを推定する。   
+各ヘッドはDLA-34の出力特徴量に3×3の畳み込み（256チャンネル）を適用し、1×1の畳み込み層で最終的なターゲットを生成することで実装されている。    
+
+### 3.2.1 ヒートマップヘッド
+このヘッドはオブジェクトの中心位置の推定を担当します。   
+ここでは、ランドマークポイント推定タスクのデファクトスタンダードであるヒートマップベースの表現を採用しています。具体的には、ヒートマップの次元は1×H×Wである。
+ヒートマップ上のある位置でのレスポンスは、ground-truthの物体中心と衝突した場合に1となると予想されます。
+レスポンスは、ヒートマップの位置と物体中心との距離に応じて指数関数的に減衰する。
+
+画像中の各GTボックス<img src="https://latex.codecogs.com/gif.latex?b^{i}&space;=&space;(x^{i}_{1},y^{i}_{1},x^{i}_{2},y^{i}_{2})" />について、それぞれ物体中心<img src="https://latex.codecogs.com/gif.latex?(c^{i}_{x},c^{i}_{y})"/>つまり、<img src="https://latex.codecogs.com/gif.latex?c^{i}_{x}&space;=&space;\frac{x^{i}_{1}&space;&plus;&space;x^{i}_{2}}{2}"/>と<img src="https://latex.codecogs.com/gif.latex?c^{i}_{y}&space;=&space;\frac{y^{i}_{1}&space;&plus;&space;y^{i}_{2}}{2}"/>を計算します。
+
+そして、特徴量マップ上のその位置は、stride 
+<img src="https://latex.codecogs.com/gif.latex?(\widetilde{c^{i}_{x}},&space;\widetilde{c^{i}_{y}})&space;=&space;(\left&space;\lfloor&space;\frac{c^{i}_{x}}{4}&space;\right&space;\rfloor,&space;\left&space;\lfloor&space;\frac{c^{i}_{y}}{4}&space;\right&space;\rfloor)"/>
+を分割して求められる。
+
+そして、位置（x, y）におけるヒートマップレスポンスは<img src="https://latex.codecogs.com/gif.latex?M_{xy}&space;=&space;\sum_{i=1}^{N}exp^{-\frac{(x-\widetilde{c}^{i}_{x})^2&space;&plus;&space;(y-\widetilde{c}^{i}_{y})^2}{2\sigma^{2}_{c}}}" />として計算され、ここでNは画像内のオブジェクトの数を、σcは標準偏差を表します。   
+損失関数は、焦点損失を用いたピクセル単位のロジスティック回帰として定義されます[49]。
+
+<img width="347" alt="スクリーンショット 2021-01-08 17 24 29" src="https://user-images.githubusercontent.com/42797637/103991823-946db100-51d6-11eb-8bb1-594794577b54.png">
+
+ここで<img src="https://latex.codecogs.com/gif.latex?\widetilde{M}" /> は推定ヒートマップ、α，βは焦点損失における所定のパラメータである。
+
+### 3.2.2 ボックスオフセットとサイズヘッド
+ボックスオフセットヘッドは、オブジェクトをより正確に定位させることを目的としています。   
+最終的な特徴マップのストライドは4つなので、4ピクセルまでの量子化誤差が発生します。   
+このブランチは、ダウンサンプリングの影響を軽減するために、各ピクセルのオブジェクト中心に対する連続的なオフセットを推定します。    
+ボックスサイズヘッドは、各位置におけるターゲットボックスの高さと幅を推定する責任があります。   
+
+サイズヘッドの出力を
+<img src="https://latex.codecogs.com/gif.latex?\widetilde{S}&space;\in&space;R^{W\ast&space;H\ast&space;2}" />
+オフセットヘッドの出力を
+<img src="https://latex.codecogs.com/gif.latex?\widetilde{O}&space;\in&space;R^{W\ast&space;H\ast&space;2}" />
+と表記します。
+
+画像中の各GTボックス
+<img src="https://latex.codecogs.com/gif.latex?b^{i}&space;=&space;(x^{i}_{1},y^{i}_{1},x^{i}_{2},y^{i}_{2})" />
+について，そのサイズを
+<img src="https://latex.codecogs.com/gif.latex?s^i&space;=&space;(x^i_2&space;-&space;x^i_1,&space;y^i_2&space;-&space;y^i_1)" />
+として計算します。
+
+同様に、GTオフセットは
+<img src="https://latex.codecogs.com/gif.latex?o^i&space;=&space;(\frac{c^i_x}{4},&space;\frac{c^i_y}{4})&space;-&space;(\left&space;\lfloor&space;\frac{c^i_x}{4}&space;\right&space;\rfloor,&space;\left&space;\lfloor&space;\frac{c^i_y}{4}&space;\right&space;\rfloor)" />
+として計算されます。
+
+推定されたサイズと対応する位置でのオフセットをそれぞれ<img src="https://latex.codecogs.com/gif.latex?\widetilde{s^i}"/>と<img src="https://latex.codecogs.com/gif.latex?\widetilde{o^i}"/>と表す。
+
+<img width="370" alt="スクリーンショット 2021-01-08 18 05 27" src="https://user-images.githubusercontent.com/42797637/103995668-24622980-51dc-11eb-9d6f-84cce2aeeadb.png">
+
+## 3.3 Re-IDブランチ
+Re-IDブランチは、オブジェクトを識別できる特徴を生成することを目的としています。理想的には、異なる物体間の親和性が同じ物体間の親和性よりも小さいことが望ましい。   
+この目的を達成するために、バックボーン特徴量の上に128個のカーネルを持つ畳み込み層を適用し、各位置についてのre-ID特徴量を抽出する。   
+得られた特徴マップを<img src="https://latex.codecogs.com/gif.latex?E&space;\in&space;R^{128*W*H}" />と表記する。   
+この特徴マップから(x,y)を中心とする物体のre-ID特徴<img src="https://latex.codecogs.com/gif.latex?E_{x,&space;y}&space;\in&space;R^{128}"/>を抽出することができる。
+
+### 3.3.1 Re-IDロス
+分類タスクを通してre-ID特徴を学習します。学習セット内の同一IDのオブジェクトインスタンスはすべて同一クラスとして扱われる．画像中の各GTボックス<img src="https://latex.codecogs.com/gif.latex?b^{i}&space;=&space;(x^{i}_{1},y^{i}_{1},x^{i}_{2},y^{i}_{2})" />について、ヒートマップ上の物体中心<img src="https://latex.codecogs.com/gif.latex?(c^{i}_{x},c^{i}_{y})"/>を求める。
+
+re-ID特徴ベクトル<img src="\widetilde{c_x^i}"/>を抽出し、それをクラス分布ベクトル<img src="https://latex.codecogs.com/gif.latex?P&space;=&space;\{{p(k),&space;k&space;\in[1,&space;K]}\}"/>にマッピングする学習を行う。
+
+GTクラスラベルのワンホット表現を<img src="https://latex.codecogs.com/gif.latex?L^i(k)"/>とする。
+
+<img width="370" alt="スクリーンショット 2021-01-08 18 05 27" src="https://user-images.githubusercontent.com/42797637/103998434-59bc4680-51df-11eb-86e4-0894f7e62da0.png">
+
+ここで、Kはクラスの数です。
+ネットワークのトレーニングプロセスでは、テストでヒートマップからセンターを取得できるため、センターにあるID埋め込みベクトルのみがトレーニングに使用されます。
+
+損失を加算して検出枝とre-ID枝を共同訓練する(すなわち、Ｅｑ．(1),(2),(3)を足し合わせたもの。(2)と(3)の損失を足し合わせることで検出枝とre-ID枝の学習を共同で行う。
+
+特に[50]で提案されている不確実性損失を用いて、検出とre-IDのタスクを自動的にバランスさせる。

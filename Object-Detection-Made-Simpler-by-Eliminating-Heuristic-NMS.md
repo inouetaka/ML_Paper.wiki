@@ -145,4 +145,14 @@ L_pssは、我々のフレームワークの成功の鍵であり、正のサン
 <img src="https://latex.codecogs.com/gif.latex?n_{-}" title="n_{-}" />, <img src="https://latex.codecogs.com/gif.latex?n_{+}" title="n_{+}" />はそれぞれネガティブサンプルとポジティブサンプルの数を表す。   
 <img src="https://latex.codecogs.com/gif.latex?\widehat{P}_{i&plus;}(c_{i&plus;})" title="\widehat{P}_{i+}(c_{i+})" />はカテゴリ <img src="https://latex.codecogs.com/gif.latex?c_{i&plus;}" title="c_{i+}" /> に属する正のサンプル <img src="https://latex.codecogs.com/gif.latex?i_{&plus;}" title="i_{+}" /> の分類スコア   
 
-<img src="https://latex.codecogs.com/gif.latex?\widehat{P}_{i-}(c_{i-})" title="\widehat{P}_{i-}(c_{i-})" /> はカテゴリ <img src="https://latex.codecogs.com/gif.latex?c_{i-}" title="c_{i-}" /> に属する負のサンプル <img src="https://latex.codecogs.com/gif.latex?i_{-}" title="i_{-}" /> の分類スコアを表します。
+<img src="https://latex.codecogs.com/gif.latex?\widehat{P}_{i-}(c_{i-})" title="\widehat{P}_{i-}(c_{i-})" /> はカテゴリ <img src="https://latex.codecogs.com/gif.latex?c_{i-}" title="c_{i-}" /> に属する負のサンプル <img src="https://latex.codecogs.com/gif.latex?i_{-}" title="i_{-}" /> の分類スコアを表します。   
+実験では、全ての陰性サンプルの中から上位n点の<img src="https://latex.codecogs.com/gif.latex?\widehat{P}_{i-}(c_{i-})" title="\widehat{P}_{i-}(c_{i-})" />を選択し、全ての実験で<img src="https://latex.codecogs.com/gif.latex?n_{-}" title="n_{-}" />=100とした。
+
+### 3.2. 一対多のラベル割り当て
+学習画像内の各オブジェクトインスタンスに複数のグランドトゥルースバウンディングボックスを割り当てることはオブジェクト検出のタスクに取り組むために広く利用されているアプローチです。    
+これは最も直感的な定式化であり検出のためのグランドトゥルースバウンディングボックスのラベル付けには当然ながら曖昧さがあります。   
+ラベリングされたボックスを数ピクセルずらしても、結果として得られるボックスは同じインスタンスを表しているため、正の訓練サンプルとしてカウントされます。   
+これが、1対1のラベル割り当てにおいて、静的なルール（訓練中の予測品質とは無関係なルール）では、十分に定義されたアノテーションを見つけることが難しいため、満足のいく結果が得られにくくなる理由でもあります。   
+1つのインスタンスに対して複数のボックスを持つことの利点はこのようなリッチな表現によりアスペクト比やトランスレーションなどの不変性を符号化する強力な分類器の学習が向上することです。
+
+

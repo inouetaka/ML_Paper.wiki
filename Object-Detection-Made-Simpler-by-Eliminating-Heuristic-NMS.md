@@ -113,6 +113,7 @@ FCOSPSSの全体的なネットワーク構造は、図1に示すように非常
 ### 3.1. 全体的なトレーニングの目的
 私たちの全体的なトレーニング目標は、以下のように策定することができます。
 <img width="711" alt="formula1" src="https://user-images.githubusercontent.com/42797637/106692465-e0fead80-6617-11eb-9257-f7ba214d805e.png">
+
 ここで、λ1,λ2はバランシング係数である。   
 Lf cosは、元のFCOS[24]と全く同じ損失項、すなわち、focal loss（COCOデータセットではC = 80）を用いたC-way分類、GIoU損失を用いたバウンディングボックス回帰、およびcenter-ness lossを含む。   
 ランク付け損失は必須ではないので、全ての実験においてλ2を0.25とした。
@@ -156,3 +157,17 @@ L_pssは、我々のフレームワークの成功の鍵であり、正のサン
 1つのインスタンスに対して複数のボックスを持つことの利点はこのようなリッチな表現によりアスペクト比やトランスレーションなどの不変性を符号化する強力な分類器の学習が向上することです。
 
 
+### 3.3. 一対一のラベル割り当て
+一対一のラベル割り当てを実行する際には、各基底真実インスタンスj（cjとbjは基底真実カテゴリのラベルとバウンディングボックスの座標である）に対して、最適なマッチングアンカーi（ここでは、アンカーは異なる検出器におけるアンカーボックスまたはアンカーポイントを表す）を選択する必要がある。   
+[26]で指摘されているように、最適なマッチングには、分類マッチングと位置マッチングが含まれていなければならない。   
+つまり、現在の検出ネットワークの分類品質と定位品質の両方が、学習の過程で、マッチングスコア Qi,j に重要な役割を果たすべきである。   
+スコアを次式のように定義します。(3):   
+<img width="708" alt="formula3_4" src="https://user-images.githubusercontent.com/42797637/106713113-52048c00-663d-11eb-88be-e09fe49dfe4d.png">
+
+ここで、<img src="https://latex.codecogs.com/gif.latex?s_{i}" title="s_{i}" />と<img src="https://latex.codecogs.com/gif.latex?ctr_{i}" title="ctr_{i}" />は、アンカーiの分類スコアと中心度予測スコアを表す。   
+また、<img src="https://latex.codecogs.com/gif.latex?pss_{i}" title="pss_{i}" />はポジティブサンプルセレクタ（PSS）の出力である2値マスク予測スコアを表す。    
+<img src="https://latex.codecogs.com/gif.latex?\widehat{P}_{i}(c_{j})" title="\widehat{P}_{i}(c_{j})" />はカテゴリ<img src="https://latex.codecogs.com/gif.latex?c_{j}" title="c_{j}" />に属するアンカーiの分類スコアです。   
+
+σ(・)∈[0, 1]は、スコアを確率に正規化するシグモイド関数であることに注意してください。   
+式(4)では、アンカーiがカテゴリcjに属していることを仮定している。   
+(4)では、3つの確率が独立しており、その積が<img src="https://latex.codecogs.com/gif.latex?\widehat{P}_{i}(c_{j})" title="\widehat{P}_{i}(c_{j})" />となることを仮定しています。   

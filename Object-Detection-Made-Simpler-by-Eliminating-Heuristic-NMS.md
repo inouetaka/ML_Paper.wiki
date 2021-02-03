@@ -138,3 +138,11 @@ L_pssは、我々のフレームワークの成功の鍵であり、正のサン
 ### 3.1.2 Ranking Loss(L_rank)
 我々の実験では、目的関数に順位損失項を含めることで、NMSフリーの検出器の性能を向上させることができることを示した。   
 具体的には、各訓練画像に対して、式(2)の順位付け損失を追加します。   
+<img width="647" alt="formula2" src="https://user-images.githubusercontent.com/42797637/106697915-18bf2280-6623-11eb-893f-cc130e2f0e52.png">
+
+ここで、γは正のアンカーと負のアンカーの間のマージンを表すハイパーパラメータである。   
+我々の実験では、γ=0.5をデフォルトで設定している。   
+<img src="https://latex.codecogs.com/gif.latex?n_{-}" title="n_{-}" />, <img src="https://latex.codecogs.com/gif.latex?n_{+}" title="n_{+}" />はそれぞれネガティブサンプルとポジティブサンプルの数を表す。   
+<img src="https://latex.codecogs.com/gif.latex?\widehat{P}_{i&plus;}(c_{i&plus;})" title="\widehat{P}_{i+}(c_{i+})" />はカテゴリ <img src="https://latex.codecogs.com/gif.latex?c_{i&plus;}" title="c_{i+}" /> に属する正のサンプル <img src="https://latex.codecogs.com/gif.latex?i_{&plus;}" title="i_{+}" /> の分類スコア   
+
+<img src="https://latex.codecogs.com/gif.latex?\widehat{P}_{i-}(c_{i-})" title="\widehat{P}_{i-}(c_{i-})" /> はカテゴリ <img src="https://latex.codecogs.com/gif.latex?c_{i-}" title="c_{i-}" /> に属する負のサンプル <img src="https://latex.codecogs.com/gif.latex?i_{-}" title="i_{-}" /> の分類スコアを表します。
